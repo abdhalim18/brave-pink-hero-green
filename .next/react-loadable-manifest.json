@@ -1,0 +1,14 @@
+{
+  "app/page.tsx -> ../components/EffectControls": {
+    "id": "app/page.tsx -> ../components/EffectControls",
+    "files": [
+      "static/chunks/_app-pages-browser_src_components_EffectControls_tsx.js"
+    ]
+  },
+  "app/page.tsx -> ../components/ImageUpload": {
+    "id": "app/page.tsx -> ../components/ImageUpload",
+    "files": [
+      "static/chunks/_app-pages-browser_src_components_ImageUpload_tsx.js"
+    ]
+  }
+}

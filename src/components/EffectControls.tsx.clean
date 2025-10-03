@@ -1,0 +1,250 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import ColorPicker from './ColorPicker';
+
+export type ColorStop = {
+  id: string;
+  color: string;
+  position: number;
+};
+
+export type EffectType = 'duotone' | 'tritone' | 'gradient';
+
+interface EffectControlsProps {
+  effectType?: EffectType;
+  colorStops?: ColorStop[];
+  onEffectTypeChange?: (type: EffectType) => void;
+  onColorStopsChange?: (stops: ColorStop[]) => void;
+  onEffectChange?: (effect: { type: EffectType; colors: ColorStop[] }) => void;
+}
+
+const EffectControls: React.FC<EffectControlsProps> = ({
+  effectType: initialEffectType = 'duotone',
+  colorStops: initialColorStops = [
+    { id: '1', color: '#3b82f6', position: 0 },
+    { id: '2', color: '#8b5cf6', position: 100 },
+  ],
+  onEffectTypeChange,
+  onColorStopsChange,
+  onEffectChange,
+}) => {
+  const [effectType, setEffectType] = useState<EffectType>(initialEffectType);
+  const [colorStops, setColorStops] = useState<ColorStop[]>(initialColorStops);
+
+  // Update local state when props change
+  useEffect(() => {
+    setEffectType(initialEffectType);
+  }, [initialEffectType]);
+
+  useEffect(() => {
+    setColorStops(initialColorStops);
+  }, [initialColorStops]);
+
+  // Notify parent of effect changes
+  useEffect(() => {
+    onEffectChange?.({
+      type: effectType,
+      colors: colorStops,
+    });
+  }, [effectType, colorStops, onEffectChange]);
+
+  // Handle effect type change
+  const handleEffectTypeChange = useCallback((type: EffectType) => {
+    setEffectType(type);
+    onEffectTypeChange?.(type);
+    
+    // Update color stops based on effect type
+    const timestamp = Date.now().toString();
+    let newColorStops: ColorStop[] = [];
+    
+    switch (type) {
+      case 'duotone':
+        newColorStops = [
+          { id: `${timestamp}-1`, color: '#3b82f6', position: 0 },
+          { id: `${timestamp}-2`, color: '#8b5cf6', position: 100 },
+        ];
+        break;
+      case 'tritone':
+        newColorStops = [
+          { id: `${timestamp}-1`, color: '#3b82f6', position: 0 },
+          { id: `${timestamp}-2`, color: '#8b5cf6', position: 50 },
+          { id: `${timestamp}-3`, color: '#ec4899', position: 100 },
+        ];
+        break;
+      case 'gradient':
+        newColorStops = [
+          { id: `${timestamp}-1`, color: '#3b82f6', position: 0 },
+          { id: `${timestamp}-2`, color: '#8b5cf6', position: 50 },
+          { id: `${timestamp}-3`, color: '#ec4899', position: 100 },
+        ];
+        break;
+    }
+    
+    setColorStops(newColorStops);
+    onColorStopsChange?.(newColorStops);
+  }, [onEffectTypeChange, onColorStopsChange]);
+
+  // Handle color change for a specific stop
+  const handleColorChange = useCallback((id: string, color: string) => {
+    setColorStops(prevStops => {
+      const newStops = prevStops.map(stop => 
+        stop.id === id ? { ...stop, color } : stop
+      );
+      onColorStopsChange?.(newStops);
+      return newStops;
+    });
+  }, [onColorStopsChange]);
+
+  // Handle position change for a specific stop
+  const handlePositionChange = useCallback((id: string, position: number) => {
+    setColorStops(prevStops => {
+      const newStops = prevStops.map(stop => 
+        stop.id === id ? { ...stop, position } : stop
+      ).sort((a, b) => a.position - b.position);
+      
+      onColorStopsChange?.(newStops);
+      return newStops;
+    });
+  }, [onColorStopsChange]);
+
+  // Add a new color stop
+  const addColorStop = useCallback(() => {
+    if (colorStops.length >= 5) return;
+    
+    const newId = Date.now().toString();
+    const newPosition = colorStops.length > 0 
+      ? Math.min(100, colorStops[colorStops.length - 1].position + 10)
+      : 50;
+      
+    const newStop: ColorStop = {
+      id: newId,
+      color: '#ffffff',
+      position: newPosition,
+    };
+    
+    const newColorStops = [...colorStops, newStop]
+      .sort((a, b) => a.position - b.position);
+      
+    setColorStops(newColorStops);
+    onColorStopsChange?.(newColorStops);
+  }, [colorStops, onColorStopsChange]);
+
+  // Remove a color stop
+  const removeColorStop = useCallback((id: string) => {
+    if (colorStops.length <= 2) return;
+    
+    const newColorStops = colorStops.filter(stop => stop.id !== id);
+    setColorStops(newColorStops);
+    onColorStopsChange?.(newColorStops);
+  }, [colorStops, onColorStopsChange]);
+
+  // Generate gradient preview style
+  const gradientStyle = {
+    background: `linear-gradient(to right, ${colorStops.map(stop => `${stop.color} ${stop.position}%`).join(', ')})`,
+  };
+
+  return (
+    <div className="space-y-6 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
+      {/* Effect Type Selection */}
+      <div>
+        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          Effect Type
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {(['duotone', 'tritone', 'gradient'] as EffectType[]).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => handleEffectTypeChange(type)}
+              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                effectType === type
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+              }`}
+            >
+              {type.charAt(0).toUpperCase() + type.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Gradient Preview */}
+      <div>
+        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          Preview
+        </h3>
+        <div 
+          className="h-8 w-full rounded-md border border-gray-300 dark:border-gray-600"
+          style={gradientStyle}
+        />
+      </div>
+
+      {/* Color Stops */}
+      <div>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Color Stops
+          </h3>
+          <button
+            type="button"
+            onClick={addColorStop}
+            disabled={colorStops.length >= 5}
+            className="text-xs px-2 py-1 bg-blue-600 text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700"
+          >
+            Add Stop
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {colorStops.map((stop, index) => (
+            <div key={stop.id} className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  Stop {index + 1}
+                </span>
+                {colorStops.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeColorStop(stop.id)}
+                    className="text-xs text-red-500 hover:text-red-600 transition-colors"
+                    title="Remove stop"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <ColorPicker
+                  color={stop.color}
+                  onChange={(color) => handleColorChange(stop.id, color)}
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={stop.position}
+                      onChange={(e) => 
+                        handlePositionChange(stop.id, parseInt(e.target.value, 10))
+                      }
+                      className="flex-1 h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <span className="text-xs w-10 text-right text-gray-600 dark:text-gray-300">
+                      {stop.position}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EffectControls;

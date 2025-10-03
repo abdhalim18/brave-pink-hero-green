@@ -1,0 +1,23 @@
+'use client';
+
+import React from 'react';
+
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-gray-50 p-8">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Photo Editor</h1>
+        <p className="text-gray-600">A simple photo editor with effects</p>
+      </header>
+      
+      <main>
+        <div className="bg-white p-6 rounded-lg shadow">
+          <h2 className="text-xl font-semibold mb-4">Upload an image to get started</h2>
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+            <p className="text-gray-500">Drag and drop an image here, or click to select</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
